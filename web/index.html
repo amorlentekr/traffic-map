@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>전국 도로 혼잡도 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+<link rel="stylesheet" href="style.css?v=7" />
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <header>
+    <h1>전국 도로 혼잡도</h1>
+    <button id="toggle" aria-label="패널 접기">－</button>
+  </header>
+  <div id="body">
+    <section id="times"></section>
+    <section>
+      <h2>혼잡지수 (0-100)</h2>
+      <div class="legend">
+        <span><i style="background:#16a34a"></i>원활 0-29</span>
+        <span><i style="background:#eab308"></i>서행 30-49</span>
+        <span><i style="background:#f97316"></i>지체 50-69</span>
+        <span><i style="background:#dc2626"></i>정체 70-100</span>
+      </div>
+      <div id="bandbar" class="bandbar"></div>
+      <div id="bandtext" class="muted"></div>
+    </section>
+    <section>
+      <h2>표시</h2>
+      <label><input type="checkbox" id="lyrRoad" checked /> 도로 혼잡</label>
+      <label><input type="checkbox" id="lyrVds" checked /> VDS 차선별 검지기</label>
+      <label><input type="checkbox" id="onlyMajor" /> 고속·국도만</label>
+    </section>
+    <section>
+      <h2>도로 등급별</h2>
+      <table id="rank"></table>
+    </section>
+    <section>
+      <h2>주요 정체 구간 (고속·국도)</h2>
+      <ol id="top"></ol>
+    </section>
+    <section class="muted small" id="basis"></section>
+  </div>
+</aside>
+<div id="zoomhint">확대하면(줌 11 이상) 시내 도로까지 보여요</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="app.js?v=7"></script>
+</body>
+</html>

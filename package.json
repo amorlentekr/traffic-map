@@ -1,0 +1,13 @@
+{
+  "name": "traffic-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "전국 도로 혼잡도 지도 (ITS·도로공사·공공데이터 API)",
+  "scripts": {
+    "build:geo": "node scripts/build-geometry.mjs",
+    "collect": "node scripts/collect.mjs",
+    "baseline": "node scripts/build-baseline.mjs",
+    "serve": "node scripts/serve.mjs"
+  }
+}
