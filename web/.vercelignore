@@ -1,0 +1,4 @@
+# 배포에 포함할 것: 화면 코드 + data/geo + data/live
+.env*
+.vercel
+.gitignore

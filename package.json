@@ -8,6 +8,7 @@
     "build:geo": "node scripts/build-geometry.mjs",
     "collect": "node scripts/collect.mjs",
     "baseline": "node scripts/build-baseline.mjs",
-    "serve": "node scripts/serve.mjs"
+    "serve": "node scripts/serve.mjs",
+    "publish": "bash scripts/publish.sh"
   }
 }

@@ -33,6 +33,11 @@ npm run baseline              # 이력으로 구간별 평소 속도 계산
 npm run serve                 # http://localhost:8787
 ```
 
+## 공개 주소
+
+- https://traffic-map-gold.vercel.app (Vercel amorlente 팀, 정적 배포)
+- 갱신: `npm run publish` = 수집(API 3회) 후 `web/` 배포. 토큰은 `.env`의 `VERCEL_TOKEN`
+
 ## 호출 한도
 
 - ITS 운영키는 월 1,000건입니다. `collect`는 서비스별 월 호출 수를 `data/derived/calls.json`에 세고 950건에서 멈춥니다 (`--force`로 무시).

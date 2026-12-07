@@ -1,0 +1,7 @@
+{
+  "headers": [
+    { "source": "/data/live/current.json", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/data/geo/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
+    { "source": "/data/live/(.*)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+  ]
+}
