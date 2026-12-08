@@ -9,6 +9,7 @@
     "collect": "node scripts/collect.mjs",
     "baseline": "node scripts/build-baseline.mjs",
     "serve": "node scripts/serve.mjs",
-    "publish": "bash scripts/publish.sh"
+    "publish": "bash scripts/publish.sh",
+    "utic:check": "node scripts/utic-check.mjs"
   }
 }
