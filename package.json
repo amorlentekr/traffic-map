@@ -10,6 +10,7 @@
     "baseline": "node scripts/build-baseline.mjs",
     "serve": "node scripts/serve.mjs",
     "publish": "bash scripts/publish.sh",
-    "utic:check": "node scripts/utic-check.mjs"
+    "utic:check": "node scripts/utic-check.mjs",
+    "utic:signal": "node scripts/utic-signal.mjs"
   }
 }
