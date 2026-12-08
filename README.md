@@ -38,6 +38,11 @@ npm run serve                 # http://localhost:8787
 - https://traffic-map-gold.vercel.app (Vercel amorlente 팀, 정적 배포)
 - 갱신: `npm run publish` = 수집(API 3회) 후 `web/` 배포. 토큰은 `.env`의 `VERCEL_TOKEN`
 
+## 화면 기능
+
+- 📍 내 위치: 버튼을 누르면 줌 14.5(반경 1-2km)로 이동, 위치 오차가 크면 12-13으로 덜 확대. 주변 1km 혼잡 요약과 막히는 도로 상위 5개 표시. 위치 권한을 이미 허용한 기기는 첫 화면에서 자동 이동(공유 주소로 들어온 경우 제외)
+- 휴대폰(폭 640px 이하): 아래쪽 시트(탭·위아래로 밀어 열고 닫기), 도로·검지기 정보는 아래 카드, 지도 회전 끔, 시내 타일 최대 30개, VDS는 줌 8.5 이상에서 처음 받음
+
 ## 호출 한도
 
 - ITS 운영키는 월 1,000건입니다. `collect`는 서비스별 월 호출 수를 `data/derived/calls.json`에 세고 950건에서 멈춥니다 (`--force`로 무시).

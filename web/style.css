@@ -1,7 +1,10 @@
-html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+:root { --sheet-h: 0px; --safe-b: env(safe-area-inset-bottom, 0px); }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; -webkit-text-size-adjust: 100%; }
 #map { position: absolute; inset: 0; }
-#panel { position: absolute; top: 12px; left: 12px; width: 320px; max-height: calc(100% - 24px); overflow: auto; background: rgba(255,255,255,.96); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.15); font-size: 13px; color: #1f2937; }
-#panel header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 6px; position: sticky; top: 0; background: inherit; }
+#panel { position: absolute; top: 12px; left: 12px; width: 320px; max-height: calc(100% - 24px); overflow: auto; background: rgba(255,255,255,.97); border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.15); font-size: 13px; color: #1f2937; z-index: 3; }
+#panel header { padding: 12px 14px 6px; position: sticky; top: 0; background: inherit; z-index: 1; }
+.headrow { display: flex; align-items: center; justify-content: space-between; }
+.grab, #mini { display: none; }
 #panel h1 { font-size: 17px; margin: 0; }
 #panel h2 { font-size: 13px; margin: 12px 0 6px; color: #374151; }
 #panel section { padding: 0 14px; }
@@ -21,10 +24,47 @@ td:first-child, th:first-child { text-align: left; }
 ol { padding-left: 18px; margin: 0; }
 ol li { margin: 3px 0; cursor: pointer; }
 ol li:hover { text-decoration: underline; }
+#nearTop { margin-top: 6px; }
 .ci { display: inline-block; min-width: 26px; padding: 0 4px; border-radius: 4px; color: #fff; text-align: center; font-weight: 600; }
-#zoomhint { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); background: rgba(17,24,39,.8); color: #fff; padding: 6px 12px; border-radius: 16px; font-size: 12px; pointer-events: none; }
+#zoomhint { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); background: rgba(17,24,39,.8); color: #fff; padding: 6px 12px; border-radius: 16px; font-size: 12px; pointer-events: none; white-space: nowrap; z-index: 2; }
 .maplibregl-popup-content { font-size: 12.5px; min-width: 220px; }
-.pop h3 { margin: 0 0 4px; font-size: 14px; }
+.pop h3 { margin: 0 0 4px; font-size: 14px; padding-right: 18px; }
 .pop table td { padding: 2px 4px; }
-.pop .warn { color: #b45309; }
-@media (max-width: 640px) { #panel { width: calc(100% - 24px); max-height: 45%; } }
+.pop .warn, .warn { color: #b45309; }
+
+/* 내 위치 */
+#locate { position: absolute; top: 110px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: #fff; color: #2563eb; box-shadow: 0 0 0 2px rgba(0,0,0,.1); cursor: pointer; display: grid; place-items: center; z-index: 2; padding: 0; }
+#locate.busy svg { animation: spin 1s linear infinite; }
+#locate.on { color: #fff; background: #2563eb; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.me { width: 16px; height: 16px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(37,99,235,.4), 0 1px 6px rgba(0,0,0,.35); position: relative; }
+.me::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: rgba(37,99,235,.35); animation: pulse 2s ease-out infinite; z-index: -1; }
+@keyframes pulse { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+#toast { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(17,24,39,.9); color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 13px; z-index: 5; max-width: calc(100% - 32px); text-align: center; }
+#info { display: none; }
+
+/* 모바일: 아래쪽 시트 */
+@media (max-width: 640px) {
+  #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 72dvh; border-radius: 16px 16px 0 0; box-shadow: 0 -4px 20px rgba(0,0,0,.15); font-size: 14px; padding-bottom: var(--safe-b); overscroll-behavior: contain; }
+  #panel header { padding: 6px 16px 10px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: #d1d5db; margin: 2px auto 8px; }
+  #toggle { display: none; }
+  #panel h1 { font-size: 16px; }
+  #mini { display: block; margin-top: 3px; font-size: 12.5px; }
+  #panel h2 { font-size: 14px; }
+  #panel section { padding: 0 16px; }
+  label { padding: 7px 0; font-size: 15px; }
+  label input { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+  ol li { padding: 5px 0; }
+  td, th { padding: 5px 4px; }
+  .small { font-size: 12px; }
+  #locate { top: auto; right: 12px; bottom: calc(var(--sheet-h) + 14px); width: 48px; height: 48px; border-radius: 50%; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  #zoomhint { bottom: calc(var(--sheet-h) + 24px); font-size: 12.5px; }
+  body.sheet-open #zoomhint, body.info-open #zoomhint { display: none !important; }
+  body.info-open #locate { display: none; }
+  #info:not([hidden]) { display: block; position: absolute; left: 8px; right: 8px; bottom: calc(var(--sheet-h) + 8px); max-height: 46dvh; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 4px 24px rgba(0,0,0,.22); padding: 14px 16px; font-size: 14px; color: #1f2937; z-index: 4; }
+  #info .x { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border: 0; background: #f3f4f6; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; }
+  #info .pop h3 { font-size: 16px; padding-right: 36px; }
+  #info .pop table td { padding: 4px; }
+  .maplibregl-ctrl-attrib { font-size: 10px; }
+}

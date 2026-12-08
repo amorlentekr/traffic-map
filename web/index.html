@@ -2,19 +2,33 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#ffffff" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="도로 혼잡도" />
 <title>전국 도로 혼잡도 지도</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-<link rel="stylesheet" href="style.css?v=7" />
+<link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
 <div id="map"></div>
 <aside id="panel">
-  <header>
-    <h1>전국 도로 혼잡도</h1>
-    <button id="toggle" aria-label="패널 접기">－</button>
+  <header id="sheetHead">
+    <div class="grab" aria-hidden="true"></div>
+    <div class="headrow">
+      <h1>전국 도로 혼잡도</h1>
+      <button id="toggle" aria-label="패널 접기">－</button>
+    </div>
+    <div id="mini" class="muted small"></div>
   </header>
   <div id="body">
+    <section id="near" hidden>
+      <h2>📍 내 주변 1km</h2>
+      <div id="nearBar" class="bandbar"></div>
+      <div id="nearText" class="muted"></div>
+      <ol id="nearTop"></ol>
+    </section>
     <section id="times"></section>
     <section>
       <h2>혼잡지수 (0-100)</h2>
@@ -44,8 +58,13 @@
     <section class="muted small" id="basis"></section>
   </div>
 </aside>
+<button id="locate" aria-label="내 위치로 이동" title="내 위치">
+  <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+<div id="info" hidden><button class="x" aria-label="닫기">×</button><div class="content"></div></div>
+<div id="toast" hidden></div>
 <div id="zoomhint">확대하면(줌 11 이상) 시내 도로까지 보여요</div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
