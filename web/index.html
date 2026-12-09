@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="도로 혼잡도" />
 <title>전국 도로 혼잡도 지도</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-<link rel="stylesheet" href="style.css?v=9" />
+<link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
 <div id="map"></div>
@@ -46,6 +46,13 @@
       <label><input type="checkbox" id="lyrRoad" checked /> 도로 혼잡</label>
       <label><input type="checkbox" id="lyrVds" checked /> VDS 차선별 검지기</label>
       <label><input type="checkbox" id="onlyMajor" /> 고속·국도만</label>
+      <label><input type="checkbox" id="lyrInc" checked /> 🚧 돌발·공사·통제 <span id="incN" class="muted"></span></label>
+      <label><input type="checkbox" id="lyrHaz" checked /> ⚠️ 도로위험예보 <span id="hazN" class="muted"></span></label>
+    </section>
+    <section id="evtSec" hidden>
+      <h2>🚧 지금 도로 위 돌발</h2>
+      <div id="evtTime" class="muted small"></div>
+      <ol id="evtTop"></ol>
     </section>
     <section>
       <h2>도로 등급별</h2>
@@ -65,6 +72,6 @@
 <div id="toast" hidden></div>
 <div id="zoomhint">확대하면(줌 11 이상) 시내 도로까지 보여요</div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

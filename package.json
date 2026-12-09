@@ -11,6 +11,7 @@
     "serve": "node scripts/serve.mjs",
     "publish": "bash scripts/publish.sh",
     "utic:check": "node scripts/utic-check.mjs",
-    "utic:signal": "node scripts/utic-signal.mjs"
+    "utic:signal": "node scripts/utic-signal.mjs",
+    "utic:events": "node scripts/utic-events.mjs"
   }
 }

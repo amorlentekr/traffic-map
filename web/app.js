@@ -33,7 +33,7 @@ const map = new maplibregl.Map({
 });
 if (MOBILE) map.touchZoomRotate.disableRotation(); // 두 손가락 확대 중 지도가 돌아가지 않게
 else map.addControl(new maplibregl.NavigationControl(), 'top-right');
-map.addControl(new maplibregl.AttributionControl({ compact: MOBILE, customAttribution: '교통: 국토교통부 ITS, 한국도로공사' }), MOBILE ? 'top-right' : 'bottom-right');
+map.addControl(new maplibregl.AttributionControl({ compact: MOBILE, customAttribution: '교통: 국토교통부 ITS, 한국도로공사 · 돌발·위험예보: 경찰청 UTIC' }), MOBILE ? 'top-right' : 'bottom-right');
 // 휴대폰에서는 출처 표시를 ⓘ 아이콘으로 접어 둠 (누르면 펼쳐짐)
 if (MOBILE) map.once('load', () => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
 map.on('error', (e) => (document.body.dataset.maperr = String(e.error?.message || e.message || '').slice(0, 200)));
@@ -93,6 +93,132 @@ async function loadVds() {
   }
 }
 
+/* ---------- 돌발·공사·통제 + 도로위험예보 (UTIC) ---------- */
+const EVT_STYLE = {
+  사고: ['💥', '#dc2626'],
+  공사: ['🚧', '#ea580c'],
+  통제: ['⛔', '#7c3aed'],
+  행사: ['📢', '#2563eb'],
+  기상: ['🌧️', '#0891b2'],
+  재난: ['🆘', '#991b1b'],
+  기타: ['❗', '#6b7280'],
+};
+const HAZ_STYLE = { 경미: '#0ea5e9', 주의: '#a855f7', 위험: '#be123c' };
+const EVT_ORDER = { 재난: 0, 사고: 1, 통제: 2, 기상: 3, 행사: 4, 공사: 5, 기타: 6 };
+let EVT = null;
+let evtByLink = new Map();
+const kstStamp = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
+
+// 이모지 배지 아이콘을 캔버스로 그려 지도에 등록 (글꼴 파일 없이 휴대폰에서도 보임)
+function addBadge(name, emoji, ring, size = 64) {
+  if (map.hasImage(name)) return;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.beginPath();
+  g.arc(size / 2, size / 2, size / 2 - 3, 0, Math.PI * 2);
+  g.fillStyle = '#fff';
+  g.fill();
+  g.lineWidth = 5;
+  g.strokeStyle = ring;
+  g.stroke();
+  g.font = `${Math.round(size * 0.5)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(emoji, size / 2, size / 2 + size * 0.04);
+  map.addImage(name, g.getImageData(0, 0, size, size), { pixelRatio: 2 });
+}
+
+async function loadEvents() {
+  let e;
+  try {
+    e = await getJson('data/live/events.json', true);
+  } catch {
+    return; // 아직 없으면 레이어만 비워 둠
+  }
+  if (EVT && EVT.at === e.at) return;
+  EVT = e;
+  evtByLink = new Map();
+  for (const i of e.incidents) if (i.link) evtByLink.set(i.link, [...(evtByLink.get(i.link) || []), i]);
+  const now = kstStamp();
+  const inc = e.incidents.map((i) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [i.x, i.y] },
+    properties: { ...i, kind: 'inc', icon: `evt-${EVT_STYLE[i.type] ? i.type : '기타'}`, rank: (i.important || i.grade === 'A' ? 0 : 10) + (EVT_ORDER[i.type] ?? 6), over: i.end && i.end < now ? 1 : 0 },
+  }));
+  const haz = e.hazards.map((h) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [h.x, h.y] }, properties: { ...h, risks: h.risks.join(', '), kind: 'haz', icon: `haz-${HAZ_STYLE[h.level] ? h.level : '주의'}` } }));
+  map.getSource('inc')?.setData({ type: 'FeatureCollection', features: inc });
+  map.getSource('haz')?.setData({ type: 'FeatureCollection', features: haz });
+  renderEvents(e);
+}
+
+function renderEvents(e) {
+  const cnt = {};
+  e.incidents.forEach((i) => (cnt[i.type] = (cnt[i.type] || 0) + 1));
+  $('incN').textContent = `${e.incidents.length}건`;
+  $('hazN').textContent = `${e.hazards.length}곳`;
+  const s = String(e.at);
+  const late = Date.now() - Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(8, 10) - 9, +s.slice(10, 12)) > 90 * 60e3; // 1시간 30분 넘게 지나면 지연
+  $('evtTime').innerHTML = `UTIC ${fmtTime(e.at)} 기준 · ${Object.entries(cnt).sort((a, b) => (EVT_ORDER[a[0]] ?? 9) - (EVT_ORDER[b[0]] ?? 9)).map(([k, n]) => `${esc(k)} ${n}`).join(', ')}${late ? ' <b class="warn">지연</b>' : ''}`;
+  const list = [...e.incidents].sort((a, b) => (b.important || b.grade === 'A') - (a.important || a.grade === 'A') || (EVT_ORDER[a.type] ?? 6) - (EVT_ORDER[b.type] ?? 6) || String(b.start).localeCompare(String(a.start))).slice(0, 8);
+  $('evtTop').innerHTML = list.map((i, k) => `<li data-k="${k}"><span class="evtTag" style="background:${(EVT_STYLE[i.type] || EVT_STYLE.기타)[1]}">${esc(i.type)}</span>${esc(i.road || i.sub || '')} <span class="muted">${esc(shortTitle(i))}</span></li>`).join('') || '<li class="muted">지금 들어온 돌발이 없어요</li>';
+  $('evtTop').onclick = (ev) => {
+    const li = ev.target.closest('li[data-k]');
+    if (!li) return;
+    const i = list[+li.dataset.k];
+    setSheet(false);
+    map.flyTo({ center: [i.x, i.y], zoom: Math.max(map.getZoom(), 14), offset: [0, MOBILE ? -60 : 0] });
+    incPopup(i, { lng: i.x, lat: i.y });
+  };
+  $('evtSec').hidden = false;
+}
+
+// "[공사] 영동대로 삼성역사거리 에서 코엑스 방향 ..." → 앞부분만
+const shortTitle = (i) => {
+  const t = String(i.title || '').replace(/^\[[^\]]*\]\s*/, '');
+  const s = t.replace(i.road || '\u0000', '').trim();
+  return (s.length > 34 ? s.slice(0, 34) + '…' : s) || i.sub || '';
+};
+
+function incPopup(i, ll) {
+  const [emoji] = EVT_STYLE[i.type] || EVT_STYLE.기타;
+  const over = i.end && i.end < kstStamp();
+  const lane = [i.lane, i.control].filter(Boolean).join(' · ');
+  const html = `<div class="pop"><h3>${emoji} ${esc(i.type)}${i.sub ? ' · ' + esc(i.sub) : ''}${i.grade === 'A' || i.important ? ' <span class="evtTag" style="background:#dc2626">중대</span>' : ''}</h3>
+  <div class="evtTitle">${esc(String(i.title).replace(/^\[[^\]]*\]\s*/, ''))}</div>
+  <table>
+  ${i.road ? `<tr><td>도로</td><td class="wrap">${esc(i.road)}</td></tr>` : ''}
+  ${lane ? `<tr><td>통제</td><td class="wrap">${esc(lane)}</td></tr>` : ''}
+  ${i.traffic ? `<tr><td>소통 영향</td><td>${esc(i.traffic)}</td></tr>` : ''}
+  <tr><td>시작</td><td>${fmtTime(i.start)}</td></tr>
+  <tr><td>종료 예정</td><td>${fmtTime(i.end)}${over ? ' <span class="warn">(예정 시각 지남)</span>' : ''}</td></tr>
+  </table>
+  <div class="muted small">${i.grade === 'A' ? 'A등급: 전면·과반 차로 통제 등 큰 영향' : 'B등급: 차로 절반 이하 통제 등 일부 영향'} · ${i.upd ? `UTIC ${fmtTime(i.upd)} 갱신` : `${fmtTime(EVT?.at)} 수집`}</div></div>`;
+  map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
+  showInfo(html, ll);
+}
+
+function hazPopup(h, ll) {
+  const rain = Number(h.rn1) === 0.5 ? '1mm 미만' : `${num(h.rn1)}mm`;
+  const html = `<div class="pop"><h3>⚠️ 도로위험예보 · ${esc(h.level)}</h3>
+  <table>
+  <tr><td>위험 요소</td><td class="wrap"><b>${esc(h.risks)}</b></td></tr>
+  <tr><td>날씨</td><td>${esc(h.wx || '-')} · 시간당 ${rain} · ${num(h.th1)}℃</td></tr>
+  <tr><td>위치</td><td class="wrap">${esc(h.addr)}</td></tr>
+  </table>
+  <div class="muted small">기상청 1시간 초단기예보와 경찰청 사고 위험 지점을 합친 예보예요 (등급 ${esc(h.grade)}, 매시 40분 갱신)</div></div>`;
+  map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [] });
+  showInfo(html, ll);
+}
+
+// 내 주변 1km 안 돌발·위험예보 개수
+function nearEvtNote() {
+  if (!EVT || !myPos) return '';
+  const n1 = EVT.incidents.filter((i) => distM(myPos.lng, myPos.lat, i.x, i.y) <= NEAR_M).length;
+  const n2 = EVT.hazards.filter((h) => distM(myPos.lng, myPos.lat, h.x, h.y) <= NEAR_M).length;
+  return n1 || n2 ? ` · 돌발 ${n1}건, 위험예보 ${n2}곳` : '';
+}
+
 map.on('load', async () => {
   [geoIndex, overviewGeo] = await Promise.all([getJson('data/geo/index.json'), getJson('data/geo/overview.json')]);
   const empty = { type: 'FeatureCollection', features: [] };
@@ -112,19 +238,37 @@ map.on('load', async () => {
   map.addSource('me-acc', { type: 'geojson', data: empty });
   map.addLayer({ id: 'me-acc', type: 'fill', source: 'me-acc', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.08 } });
   map.addLayer({ id: 'me-acc-line', type: 'line', source: 'me-acc', paint: { 'line-color': '#2563eb', 'line-opacity': 0.35, 'line-width': 1 } });
+  // 돌발·위험예보 아이콘 (위험예보는 많아서 작게, 돌발은 그 위에 크게)
+  for (const [t, [emoji, ring]] of Object.entries(EVT_STYLE)) addBadge(`evt-${t}`, emoji, ring);
+  for (const [lv, ring] of Object.entries(HAZ_STYLE)) addBadge(`haz-${lv}`, '⚠️', ring, 48);
+  map.addSource('haz', { type: 'geojson', data: empty });
+  map.addSource('inc', { type: 'geojson', data: empty });
+  map.addLayer({ id: 'haz', type: 'symbol', source: 'haz', minzoom: 7, layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.45, 12, 0.7, 16, 1], 'icon-allow-overlap': false } });
+  map.addLayer({ id: 'inc', type: 'symbol', source: 'inc', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.6, 12, 0.95, 16, 1.2], 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'icon-opacity': ['case', ['==', ['get', 'over'], 1], 0.55, 1] } });
   await loadLive(true);
+  loadEvents();
   map.on('moveend', () => {
     loadDetail();
     loadVds();
   });
   autoLocate();
-  setInterval(() => loadLive(false).catch((e) => (document.body.dataset.err = String(e))), REFRESH_MS);
+  setInterval(() => {
+    loadLive(false).catch((e) => (document.body.dataset.err = String(e)));
+    loadEvents();
+  }, REFRESH_MS);
 
   // 클릭 우선순위: VDS 점 > 도로 선 (주변 6px 안에서 찾기)
   map.on('click', (e) => {
     const t = TOUCH ? 14 : 6; // 손가락은 더 넓게 잡음
     const box = [[e.point.x - t, e.point.y - t], [e.point.x + t, e.point.y + t]];
     const visible = (id) => map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none';
+    const ev = ['inc', 'haz'].filter(visible);
+    const hit = ev.length ? map.queryRenderedFeatures(box, { layers: ev }) : [];
+    if (hit.length) {
+      const f = hit.find((x) => x.layer.id === 'inc') || hit[0];
+      const ll = { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] };
+      return f.layer.id === 'inc' ? incPopup(f.properties, ll) : hazPopup(f.properties, ll);
+    }
     const v = visible('vds') ? map.queryRenderedFeatures(box, { layers: ['vds'] }) : [];
     if (v.length) return vdsPopup(v[0], e.lngLat);
     const roads = ['detail', 'overview'].filter(visible);
@@ -132,7 +276,7 @@ map.on('load', async () => {
     if (r.length) return linkPopup(r[0], e.lngLat);
     hideInfo();
   });
-  for (const id of ['overview', 'detail', 'vds']) {
+  for (const id of ['overview', 'detail', 'vds', 'inc', 'haz']) {
     map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
   }
@@ -141,6 +285,8 @@ map.on('load', async () => {
     map.setLayoutProperty('vds', 'visibility', e.target.checked ? 'visible' : 'none');
     loadVds();
   };
+  $('lyrInc').onchange = (e) => map.setLayoutProperty('inc', 'visibility', e.target.checked ? 'visible' : 'none');
+  $('lyrHaz').onchange = (e) => map.setLayoutProperty('haz', 'visibility', e.target.checked ? 'visible' : 'none');
   $('onlyMajor').onchange = (e) => map.setFilter('detail', e.target.checked ? ['in', ['get', 'r'], ['literal', ['101', '102', '103']]] : null);
 });
 
@@ -278,7 +424,7 @@ function renderNear(feats) {
   }
   const withData = near.filter((n) => n.f.properties.ci >= 0);
   if (!withData.length) {
-    $('nearText').textContent = near.length ? '주변 도로에 지금 수집된 속도가 없어요' : '지도를 내 위치 근처로 옮기면 계산해요';
+    $('nearText').textContent = (near.length ? '주변 도로에 지금 수집된 속도가 없어요' : '지도를 내 위치 근처로 옮기면 계산해요') + nearEvtNote();
     $('nearBar').innerHTML = '';
     $('nearTop').innerHTML = '';
     return;
@@ -288,7 +434,7 @@ function renderNear(feats) {
   const colors = { 원활: '#16a34a', 서행: '#eab308', 지체: '#f97316', 정체: '#dc2626' };
   $('nearBar').innerHTML = Object.entries(bands).map(([k, n]) => `<div style="width:${(100 * n) / withData.length}%;background:${colors[k]}"></div>`).join('');
   const pct = (k) => Math.round((100 * bands[k]) / withData.length);
-  $('nearText').textContent = `${withData.length}개 구간 중 정체 ${pct('정체')}%, 지체 ${pct('지체')}%, 원활 ${pct('원활')}%`;
+  $('nearText').textContent = `${withData.length}개 구간 중 정체 ${pct('정체')}%, 지체 ${pct('지체')}%, 원활 ${pct('원활')}%${nearEvtNote()}`;
   // 도로 이름별로 가장 막히는 구간 하나씩, 상위 5개
   const byName = new Map();
   for (const n of withData) {
@@ -380,6 +526,7 @@ function linkPopup(f, ll) {
   <tr><td>혼잡지수</td><td>${ciBadge(p.ci)}</td></tr>
   </table>
   ${p.sus ? '<div class="warn">⚠ 고속도로에서 2km/h 이하: 공사 통제나 검지 오류일 수 있어 검증이 필요해요</div>' : ''}
+  ${(evtByLink.get(String(p.i)) || []).map((i) => `<div class="evtOnLink">${(EVT_STYLE[i.type] || EVT_STYLE.기타)[0]} 이 구간 ${esc(i.type)}: ${esc(shortTitle(i))}${i.lane ? ` (${esc(i.lane)})` : ''}</div>`).join('')}
   <div class="muted small">링크 ${esc(p.i)} · 기준: ${basis}</div></div>`;
   map.getSource('sel')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: f.geometry, properties: {} }] });
   showInfo(html, ll);
