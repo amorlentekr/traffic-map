@@ -12,6 +12,8 @@
     "publish": "bash scripts/publish.sh",
     "utic:check": "node scripts/utic-check.mjs",
     "utic:signal": "node scripts/utic-signal.mjs",
-    "utic:events": "node scripts/utic-events.mjs"
+    "utic:events": "node scripts/utic-events.mjs",
+    "auto:install": "bash scripts/auto-update.sh install",
+    "auto:status": "bash scripts/auto-update.sh status"
   }
 }

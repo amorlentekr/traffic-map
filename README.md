@@ -50,7 +50,34 @@ npm run serve                 # http://localhost:8787
 
 ## 데이터 출처 표기
 
-국토교통부 국가교통정보센터(ITS), 한국도로공사, 지도: OpenFreeMap · OpenMapTiles · © OpenStreetMap contributors
+국토교통부 국가교통정보센터(ITS), 한국도로공사, 경찰청 도시교통정보센터(UTIC) 돌발·도로위험상황예보, 지도: OpenFreeMap · OpenMapTiles · © OpenStreetMap contributors
+
+## 돌발·도로위험예보
+
+- `npm run utic:events`: UTIC 돌발정보(사고·공사·통제 등)와 도로위험상황예보를 받아 `web/data/live/events.json` 으로 저장
+- UTIC 등록 IP 대역(집)에서만 호출하고, 밖이면 이전 파일을 그대로 둠. `npm run publish` 에 포함
+- 코드표: UTIC 돌발정보 코드정의서(2026.12.09), 도로위험상황예보 코드정의서
+
+## 자동 갱신 (집 맥, launchd)
+
+- 켜기: `bash scripts/auto-update.sh install` (끄기 `uninstall`, 상태 `status`, 즉시 1회 `run-now`)
+- 매시 15분: 소통·VDS 수집 + 돌발 + 배포 / 매시 45분: 돌발·위험예보만 배포
+- ITS 호출: 소통·VDS 각각 월 약 744건 (종류별 월 950건 보호 장치 있음)
+- 맥이 잠들어 있으면 그 시간은 건너뛰고, 깨어나면 한 번 실행됨. 기록: `data/logs/auto-YYYYMM.log`
+
+## 3단계 시범 교차로 (2026-12-10 선정)
+
+조건: UTIC 서울 CCTV 100m 이내 + 서울시 교통량 조사지점(차로별 1시간 교통량) + T-Data 실시간 신호(`itstId`) 값이 실제로 변함
+
+| 교차로(itstId) | CCTV | 교통량 조사지점 |
+|---|---|---|
+| 종로3가 (1863) | 종로3가 L010159, 25m | A-15 종로(종로3가역), 73m |
+| 을지로3가역 (2879) | 을지로3R L010256, 37m | A-18 을지로(을지로3가역), 71m |
+| 동묘앞역 (1865) | 동묘앞역 L010081, 23m | A-08 종로(동묘앞역), 135m |
+
+- 교차로 좌표: T-Data 파일 `v2xCrossroadMapInformation.csv` (2,779곳)
+- T-Data `sggCd` 는 행정 시군구 코드와 다름(11110=노원, 11140=마포, 11170=구로, 11200=동작, 11230=강남). 도심 교차로는 `itstId` 로 직접 조회
+- 스마트교차로 15분 교통량은 4곳(노원구)뿐이라 정답지로는 서울시 지점 교통량(VolInfo)을 사용
 
 ## 다음 단계
 
