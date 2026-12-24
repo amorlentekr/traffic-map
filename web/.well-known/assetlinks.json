@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "kr.amorlente.trafficmap",
+        "sha256_cert_fingerprints": ["FB:21:FD:1B:A3:AB:FB:C9:21:CF:98:64:FC:BC:0F:BD:C0:44:49:EE:19:77:50:62:D8:09:18:E1:A7:50:C4:6F"]
+      }
+    }]

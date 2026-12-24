@@ -418,7 +418,10 @@ if (MOBILE) {
   // 시트 높이를 CSS에 알려 버튼·안내가 시트 위에 오게 함
   new ResizeObserver(() => document.documentElement.style.setProperty('--sheet-h', $('sheet').getBoundingClientRect().height + 'px')).observe($('sheet'));
 }
-setTab('near', !MOBILE);
+// 앱 바로가기(?tab=evt 등)로 열면 그 탭부터
+const START_TAB = new URLSearchParams(location.search).get('tab');
+if (['evt', 'fav', 'more'].includes(START_TAB)) setTab(START_TAB, true);
+else setTab('near', !MOBILE);
 
 // 지도에서 실제로 보이는 영역의 가운데로 옮기기 (아래 시트·왼쪽 카드 만큼 비켜서)
 function viewOffset() {
@@ -739,7 +742,7 @@ function renderInstall() {
       renderInstall();
     };
 }
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// 서비스 워커 등록은 index.html 앞쪽에서 (설치 검사기가 빨리 찾도록)
 
 /* ---------- 내 위치 ---------- */
 let myPos = null; // { lng, lat, acc }

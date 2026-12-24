@@ -1,16 +1,98 @@
 {
+  "id": "/",
   "name": "도로 혼잡도",
   "short_name": "도로 혼잡도",
   "description": "지금 내 주변 길이 막히는지 한눈에. 전국 도로 속도와 사고·공사 정보를 지도로 보여 줘요.",
   "lang": "ko",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
+  "categories": [
+    "navigation",
+    "travel",
+    "utilities"
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "사고·공사",
+      "short_name": "사고·공사",
+      "description": "지금 난 사고와 공사, 통제 구간",
+      "url": "./?tab=evt",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "저장한 곳",
+      "short_name": "저장",
+      "description": "집·회사 등 저장한 곳의 지금 상황",
+      "url": "./?tab=fav",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screens/phone-near.jpg",
+      "sizes": "810x1440",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "내 주변 길이 막히는지 한마디로"
+    },
+    {
+      "src": "screens/phone-events.jpg",
+      "sizes": "810x1440",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "사고·공사·통제 한눈에"
+    },
+    {
+      "src": "screens/phone-map.jpg",
+      "sizes": "810x1440",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "전국 도로 속도 지도"
+    },
+    {
+      "src": "screens/wide-map.jpg",
+      "sizes": "2560x1600",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "큰 화면에서 보는 전국 혼잡 지도"
+    }
   ]
 }
