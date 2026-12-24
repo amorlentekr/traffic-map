@@ -1,6 +1,6 @@
 // 앱 껍데기만 저장해 두고(오프라인에서도 열리게), 실시간 자료는 늘 네트워크에서 받음
-const CACHE = 'shell-v11';
-const SHELL = ['./', 'index.html', 'app.js?v=11', 'style.css?v=11', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'shell-v12';
+const SHELL = ['./', 'index.html', 'app.js?v=12', 'style.css?v=11', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

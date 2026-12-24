@@ -120,12 +120,28 @@ if (baseline && baseline.hash !== order.hash) {
 const DEFAULT_LIMIT = { 101: 100, 102: 80, 103: 70, 104: 60, 105: 60, 106: 60, 107: 50 };
 // 임시 자유속도 계수: 신호 없는 고속·도시고속은 제한속도 그대로, 신호가 있는 도로는 신호 지체를 감안해 낮춤
 const FREE_RATIO = { 101: 1.0, 102: 0.95, 103: 0.85 };
+// 배운 자유 속도(baseline v2): 링크별 85퍼센타일과 동네(타일×등급) 85퍼센타일을 표본 수만큼 섞음
+const W_K = 4;
 function freeFlow(id, meta) {
-  const b = baseline?.links?.[id];
-  if (b && b[1] >= 24 && b[0] > 0) return { vf: b[0], p85: 1 };
   const rank = meta?.[0];
   const lim = meta?.[2] > 0 ? meta[2] : DEFAULT_LIMIT[rank] || 50;
-  return { vf: lim * (FREE_RATIO[rank] ?? 0.7), p85: 0 };
+  const guess = lim * (FREE_RATIO[rank] ?? 0.7);
+  if (baseline?.v === 2) {
+    const g = baseline.groups?.[`${meta[4]}|${rank}`];
+    const b = baseline.links?.[id];
+    if (g || b) {
+      let vf = g ?? guess;
+      if (b) {
+        const w = b[1] / (b[1] + W_K);
+        vf = w * b[0] + (1 - w) * vf;
+      }
+      return { vf: Math.max(10, Math.min(vf, lim * 1.2)), p85: 1 };
+    }
+  } else {
+    const b = baseline?.links?.[id];
+    if (b && b[1] >= 24 && b[0] > 0) return { vf: b[0], p85: 1 };
+  }
+  return { vf: guess, p85: 0 };
 }
 const ciOf = (v, vf) => (Number.isFinite(v) && vf > 0 ? Math.max(0, Math.min(100, Math.round(100 * (1 - v / vf)))) : null);
 

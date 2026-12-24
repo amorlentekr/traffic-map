@@ -44,10 +44,11 @@ const store = {
   },
 };
 // 막힘 정도를 한마디로: share = (정체+지체) 구간 비율
+// 기준(D9): 신호 대기로 생기는 짧은 구간 막힘을 감안해 15% / 30% / 50%
 function verdict(share) {
-  if (share < 0.1) return { word: '잘 뚫려요', color: COLORS.원활 };
-  if (share < 0.25) return { word: '조금 막혀요', color: COLORS.서행 };
-  if (share < 0.45) return { word: '막혀요', color: COLORS.지체 };
+  if (share < 0.15) return { word: '잘 뚫려요', color: COLORS.원활 };
+  if (share < 0.3) return { word: '조금 막혀요', color: COLORS.서행 };
+  if (share < 0.5) return { word: '막혀요', color: COLORS.지체 };
   return { word: '많이 막혀요', color: COLORS.정체 };
 }
 const bandBar = (bands, total) => Object.entries(COLORS).map(([k, c]) => `<div style="width:${(100 * (bands[k] || 0)) / (total || 1)}%;background:${c}"></div>`).join('');
@@ -301,7 +302,7 @@ function linkPopup(f, ll) {
   const col = ciHex(p.ci);
   const pct = has && p.m ? Math.max(4, Math.min(100, Math.round((100 * num(p.v, 0)) / p.m))) : 0;
   const evts = evtByLink.get(String(p.i)) || [];
-  const basis = p.p85 ? '이 길의 평소 85% 속도(수집 이력)' : '제한속도 기반 임시 기준';
+  const basis = p.p85 ? '수집 이력으로 배운 평소 속도(이 길 + 같은 동네 같은 종류 도로)' : '제한속도 기반 임시 기준';
   const html = `<div class="pop">
   <div class="kicker">${esc(RANK[p.r] || '도로')} · ${num(p.l)}차로</div>
   <h3>${esc(p.n) || '이름 없는 길'}</h3>
@@ -678,7 +679,11 @@ function renderNational(m) {
   const st = (s, label, at) => `<div>${label}: ${fmtTime(at)}${s?.status === 'failed' ? ' <b class="warn">수집 실패</b>' : ''}${s?.stale ? ' <b class="warn">늦어짐</b>' : ''}</div>`;
   $('srcTimes').innerHTML = st(m.sources?.traffic, '도로 속도', m.trafficAt) + st(m.sources?.vds, '차로별 검지기', m.vdsAt) + st(m.sources?.ex, '고속도로(도로공사)', m.exAt) + (EVT ? `<div>사고·공사: ${fmtTime(EVT.at)}${evtLate() ? ' <b class="warn">늦어짐</b>' : ''}</div>` : '');
   $('rank').innerHTML = '<tr><th>도로 종류</th><th>구간</th><th>평균 지수</th><th>정체</th></tr>' + Object.entries(m.byRank).map(([r, s]) => `<tr><td>${esc(RANK[r] || r)}</td><td>${num(s.n).toLocaleString()}</td><td>${num(s.avgCi)}</td><td>${num(s.jamShare)}%</td></tr>`).join('');
-  $('basis').textContent = `혼잡지수 = 100 × (1 − 지금 속도 ÷ 막힘없을 때 속도). 막힘없을 때 속도는 ${m.basis.p85 > 0 ? `수집 이력이 있는 ${m.basis.p85.toLocaleString()}개 구간은 평소 85% 속도, 나머지는 ` : ''}제한속도 기반 임시값(고속 1.0, 도시고속 0.95, 국도 0.85, 그 외 0.7배)이에요. 동네 길은 실제보다 막혀 보일 수 있어요. 검지기 ${m.vds.detectors.toLocaleString()}곳 중 ${m.vds.noData.toLocaleString()}곳은 지금 오류 값만 보내요.`;
+  const learned = '수집 이력으로 배운 값(그 길에서 관측된 빠른 쪽 85% 속도, 이력이 적으면 같은 동네·같은 종류 도로 값과 섞음)';
+  const guessTxt = '제한속도 기반 임시값(고속 1.0, 도시고속 0.95, 국도 0.85, 그 외 0.7배)';
+  const lim0 = m.basis.limit || 0;
+  const basisTxt = m.basis.p85 > 0 ? (lim0 > 0 ? `${m.basis.p85.toLocaleString()}개 구간은 ${learned}, 나머지 ${lim0.toLocaleString()}개 구간은 ${guessTxt}이에요.` : `모든 구간에 ${learned}을 써요.`) : `${guessTxt}이에요.`;
+  $('basis').textContent = `혼잡지수 = 100 × (1 − 지금 속도 ÷ 막힘없을 때 속도). 막힘없을 때 속도는 ${basisTxt} 신호가 많은 시내 길은 신호 대기 때문에 조금 막혀 보일 수 있어요. 검지기 ${m.vds.detectors.toLocaleString()}곳 중 ${m.vds.noData.toLocaleString()}곳은 지금 오류 값만 보내요.`;
   if (!curFocus && map.loaded()) renderHeroNational();
 }
 $('natTop').onclick = (e) => {
